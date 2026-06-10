@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Conferência Financeira V3</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #1a1a1a;
+    --surface2: #242424;
+    --border: #2e2e2e;
+    --accent: #FF6B00;
+    --accent2: #ffaa55;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --purple: #a78bfa;
+    --text: #f0f0f0;
+    --muted: #888888;
+    --radius: 10px;
+    --font: 'Segoe UI', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; min-height: 100vh; }
+
+  header {
+    background: linear-gradient(135deg, #1a1a1a 0%, #111111 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  header h1 { font-size: 20px; font-weight: 700; letter-spacing: .5px; color: var(--text); }
+  header h1 span { color: var(--accent); }
+  .header-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .tabs-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    display: flex; gap: 4px;
+  }
+  .tab-btn {
+    padding: 13px 20px; font-size: 13px; font-weight: 600; cursor: pointer;
+    border: none; background: none; color: var(--muted);
+    border-bottom: 3px solid transparent; margin-bottom: -1px;
+    transition: color .15s, border-color .15s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-badge { background: var(--surface2); border-radius: 10px; padding: 1px 7px; font-size: 11px; color: var(--muted); }
+  .tab-btn.active .tab-badge { background: #2e1500; color: var(--accent); }
+
+  main { padding: 24px 28px; max-width: 1600px; margin: 0 auto; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .import-zone {
+    border: 2px dashed var(--border); border-radius: var(--radius);
+    background: var(--surface); padding: 32px; text-align: center;
+    cursor: pointer; transition: border-color .2s, background .2s; margin-bottom: 20px;
+  }
+  .import-zone:hover, .import-zone.drag { border-color: var(--accent); background: #1e2235; }
+  .import-zone svg { width: 36px; height: 36px; margin-bottom: 8px; color: var(--accent); }
+  .import-zone p { color: var(--muted); font-size: 12px; }
+  .import-zone strong { color: var(--text); display: block; font-size: 14px; margin-bottom: 3px; }
+  .import-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+  .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; position: relative; overflow: hidden; }
+  .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .card.blue::before   { background: var(--accent); }
+  .card.green::before  { background: var(--green); }
+  .card.yellow::before { background: var(--yellow); }
+  .card.red::before    { background: var(--red); }
+  .card.purple::before { background: var(--purple); }
+  .card-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 7px; }
+  .card-value { font-size: 20px; font-weight: 700; color: var(--text); }
+  .card-value.small { font-size: 16px; }
+
+  .toolbar {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 16px; margin-bottom: 14px;
+  }
+  .toolbar input[type=text] {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); padding: 7px 12px; font-size: 13px; width: 240px; outline: none;
+    transition: border-color .2s;
+  }
+  .toolbar input[type=text]:focus { border-color: var(--accent); }
+  .toolbar label { display: flex; align-items: center; gap: 7px; cursor: pointer; font-size: 13px; color: var(--muted); user-select: none; }
+  .toolbar label input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+  .spacer { flex: 1; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: none; transition: opacity .15s, transform .1s;
+  }
+  .btn:hover { opacity: .87; }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-success { background: #166534; color: var(--accent2); border: 1px solid #15803d; }
+  .btn-pdf     { background: #7c3aed; color: #ddd6fe; border: 1px solid #6d28d9; }
+
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+  .table-wrap::-webkit-scrollbar { height: 10px; }
+  .table-wrap::-webkit-scrollbar-track { background: var(--surface2); }
+  .table-wrap::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; }
+  .table-wrap::-webkit-scrollbar-thumb:hover { background: #6fa3f9; }
+
+  .sticky-scroll-bar {
+    position: sticky; bottom: 0; overflow-x: auto; overflow-y: hidden;
+    z-index: 20; background: var(--surface2);
+    border-top: 1px solid var(--border);
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+  .sticky-scroll-bar::-webkit-scrollbar { height: 10px; }
+  .sticky-scroll-bar::-webkit-scrollbar-track { background: var(--surface2); }
+  .sticky-scroll-bar::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; }
+  .sticky-scroll-bar::-webkit-scrollbar-thumb:hover { background: #6fa3f9; }
+  .sticky-scroll-inner { height: 1px; pointer-events: none; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { background: var(--surface2); }
+  thead th {
+    padding: 10px 12px; text-align: left; font-weight: 600; font-size: 11px;
+    text-transform: uppercase; letter-spacing: .6px; color: var(--muted);
+    border-bottom: 1px solid var(--border); white-space: nowrap;
+    cursor: pointer; user-select: none;
+  }
+  thead th:hover { color: var(--text); }
+  thead th .si { margin-left: 3px; opacity: .5; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .12s; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody td { padding: 9px 12px; white-space: nowrap; color: var(--text); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: .3px; }
+  .badge-ok      { background: #14532d; color: #4ade80; }
+  .badge-div     { background: #450a0a; color: #f87171; }
+  .badge-nfnao   { background: #451a03; color: #fbbf24; }
+  .badge-recv    { background: #14532d; color: #4ade80; }
+  .badge-parcial { background: #451a03; color: #fb923c; }
+  .badge-naorevc { background: #1c1917; color: #a8a29e; }
+  .badge-conf    { background: #2e1500; color: #FF6B00; }
+  .badge-nconf   { background: #450a0a; color: #f87171; }
+  .badge-canc    { background: #451a03; color: #fbbf24; }
+  .badge-nlocal  { background: #1c1917; color: #a8a29e; }
+  .badge-cheque  { background: #1a2e1a; color: #4ade80; }
+  .badge-semref  { background: #1c1917; color: #6b7280; }
+
+  .diff-ok   { color: var(--green); }
+  .diff-warn { color: var(--yellow); font-weight: 600; }
+  .diff-bad  { color: var(--red); font-weight: 600; }
+
+  .empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+  .empty svg { width: 44px; height: 44px; margin-bottom: 10px; opacity: .3; }
+  .empty p { font-size: 14px; }
+  .loading { display: none; text-align: center; padding: 40px; color: var(--muted); }
+  .spinner { width: 30px; height: 30px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; margin: 0 auto 10px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .footer-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 4px; font-size: 12px; color: var(--muted);
+    border-top: 1px solid var(--border); margin-top: 16px;
+  }
+
+  /* MODAL AJUSTE */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 1000;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal-overlay.hidden { display: none; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 28px; width: 480px; max-width: 95vw;
+    box-shadow: 0 24px 60px rgba(0,0,0,.5);
+  }
+  .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .modal .modal-sub { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  .modal-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+  .modal-tab {
+    flex: 1; padding: 9px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--muted); font-size: 13px; font-weight: 600;
+    cursor: pointer; text-align: center; transition: all .15s;
+  }
+  .modal-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .modal-panel { display: none; }
+  .modal-panel.active { display: block; }
+  .modal label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; margin-top: 14px; }
+  .modal label:first-child { margin-top: 0; }
+  .modal input, .modal select {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text); padding: 9px 12px; font-size: 14px; outline: none;
+    transition: border-color .2s;
+  }
+  .modal input:focus, .modal select:focus { border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 22px; justify-content: flex-end; }
+  .btn-cancel-modal { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+  .btn-remove { background: #450a0a; color: #fca5a5; border: 1px solid #7f1d1d; }
+  .edit-btn {
+    background: none; border: none; cursor: pointer; color: var(--muted);
+    padding: 2px 6px; border-radius: 4px; font-size: 14px; transition: color .15s;
+  }
+  .edit-btn:hover { color: var(--accent); }
+  .badge-manual { background: #1a2e1a; color: #86efac; }
+
+  /* TELA INICIAL */
+  .splash {
+    position: fixed; inset: 0; background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 2000; flex-direction: column;
+  }
+  .splash.hidden { display: none; }
+  .splash-logo { font-size: 28px; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+  .splash-logo span { color: var(--accent); }
+  .splash-sub { font-size: 13px; color: var(--muted); margin-bottom: 48px; }
+  .splash-cards { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+  .splash-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 32px 36px; width: 260px; cursor: pointer;
+    transition: border-color .2s, transform .15s, box-shadow .2s;
+    text-align: center;
+  }
+  .splash-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 12px 32px rgba(0,0,0,.4); }
+  .splash-card .splash-icon { font-size: 40px; margin-bottom: 14px; }
+  .splash-card h2 { font-size: 16px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+  .splash-card p { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .splash-card.new:hover { border-color: var(--red); }
+  .splash-saved-info { font-size: 12px; color: var(--accent); margin-top: 10px; min-height: 18px; }
+
+  /* ANÁLISES SALVAS */
+  .analise-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap: 14px; margin-bottom: 28px; max-height: 360px; overflow-y: auto; padding-right: 4px; }
+  .analise-item {
+    background: var(--surface); border: 2px solid var(--border); border-radius: 14px;
+    padding: 22px 20px; display: flex; flex-direction: column; gap: 8px; cursor: pointer;
+    transition: border-color .2s, transform .15s; position: relative;
+  }
+  .analise-item:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 6px 24px rgba(255,107,0,0.15); }
+  .analise-item-icon { font-size: 30px; line-height: 1; }
+  .analise-item-nome { font-size: 15px; font-weight: 700; color: var(--text); }
+  .analise-item-detalhe { font-size: 11px; color: var(--muted); line-height: 1.6; }
+  .analise-btn-del {
+    position: absolute; top: 10px; right: 10px;
+    background: none; border: 1px solid transparent; color: var(--muted);
+    border-radius: 6px; padding: 2px 7px; cursor: pointer; font-size: 13px;
+    transition: all .15s; opacity: 0;
+  }
+  .analise-item:hover .analise-btn-del { opacity: 1; }
+  .analise-btn-del:hover { border-color: var(--red); color: #fca5a5; background: #450a0a; }
+  .analise-empty { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 13px; grid-column: 1/-1; }
+  .splash-nova { display: flex; gap: 10px; align-items: center; }
+  .splash-nova input {
+    flex: 1; background: var(--surface2); border: 2px solid var(--border);
+    border-radius: 10px; color: var(--text); padding: 11px 16px; font-size: 14px; outline: none;
+    transition: border-color .2s;
+  }
+  .splash-nova input:focus { border-color: var(--accent); }
+
+  @media print {
+    .tabs-bar, .import-zone, .import-row, .toolbar, .btn { display: none !important; }
+    body { background: #fff; color: #000; }
+    table { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TELA INICIAL -->
+<div class="splash" id="splashScreen">
+  <div style="border:1px solid #FF6B00;border-radius:10px;padding:10px 22px;display:flex;align-items:center;gap:10px;margin-bottom:10px">
+    <span style="color:#FF6B00;font-size:22px;font-weight:900;letter-spacing:-1px">///A</span>
+    <span style="color:#fff;font-size:15px;font-weight:700;letter-spacing:2px">GRUPO<span style="color:#FF6B00">|</span>ACELERADOR</span>
+  </div>
+  <div class="splash-logo" style="font-size:22px">Conferência <span>Financeira</span></div>
+  <div class="splash-sub">Faturamento · Conciliação Rede · Visão Consolidada</div>
+  <div class="splash-body">
+    <div class="splash-section-title">Análises salvas</div>
+    <div class="analise-lista" id="analiseLista">
+      <div class="analise-empty">Nenhuma análise salva ainda.</div>
+    </div>
+    <div class="splash-section-title">Nova análise</div>
+    <div class="splash-nova">
+      <input type="text" id="inputNomeAnalise" placeholder="Ex: Janeiro 2026, Q1 2026..." onkeydown="if(event.key==='Enter')criarNovaAnalise()"/>
+      <button class="btn btn-primary" onclick="criarNovaAnalise()">➕ Criar</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div style="display:flex;align-items:center;gap:16px">
+    <div style="border:1px solid #FF6B00;border-radius:8px;padding:6px 14px;display:flex;align-items:center;gap:8px">
+      <span style="color:#FF6B00;font-size:18px;font-weight:900;letter-spacing:-1px">///A</span>
+      <span style="color:#fff;font-size:13px;font-weight:700;letter-spacing:2px">GRUPO<span style="color:#FF6B00">|</span>ACELERADOR</span>
+    </div>
+    <div>
+      <h1 style="font-size:17px">Conferência <span>Financeira</span></h1>
+      <div class="header-sub">Faturamento · Conciliação Rede · Visão Consolidada</div>
+    </div>
+  </div>
+  <button onclick="voltarParaAnalises()" style="background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;transition:all .15s" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--text)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">
+    ← Análises
+  </button>
+</header>
+
+<div class="tabs-bar">
+  <button class="tab-btn active" onclick="mudarAba('aba1',this)">
+    📊 Conferência Faturamento
+    <span class="tab-badge" id="badgeAba1">—</span>
+  </button>
+  <button class="tab-btn" onclick="mudarAba('aba2',this)">
+    💳 Conciliação Rede
+    <span class="tab-badge" id="badgeAba2">—</span>
+  </button>
+  <button class="tab-btn" onclick="mudarAba('aba3',this)">
+    🔍 Visão Consolidada
+    <span class="tab-badge" id="badgeAba3">—</span>
+  </button>
+</div>
+
+<main>
+
+<!-- ABA 1 -->
+<div id="aba1" class="tab-panel active">
+  <div class="import-zone" id="dropZone1" onclick="document.getElementById('fileInput1').click()">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+    </svg>
+    <strong>Clique para importar ou arraste o arquivo aqui</strong>
+    <p>Planilha de faturamento · .xlsx ou .xls</p>
+  </div>
+  <input type="file" id="fileInput1" accept=".xlsx,.xls" style="display:none"/>
+  <div class="loading" id="loading1"><div class="spinner"></div><p>Processando...</p></div>
+  <div class="dashboard" id="dashboard1" style="display:none">
+    <div class="card blue"><div class="card-label">Total Vendas</div><div class="card-value small" id="d1TotalVendas">R$ 0,00</div></div>
+    <div class="card green"><div class="card-label">Total Notas</div><div class="card-value small" id="d1TotalNotas">R$ 0,00</div></div>
+    <div class="card yellow"><div class="card-label">Total Recebido</div><div class="card-value small" id="d1TotalRecebido">R$ 0,00</div></div>
+    <div class="card red"><div class="card-label">Divergências</div><div class="card-value" id="d1Divergencias">0</div></div>
+    <div class="card blue"><div class="card-label">Qtd. Vendas</div><div class="card-value" id="d1QtdVendas">0</div></div>
+  </div>
+  <div class="toolbar" id="toolbar1" style="display:none">
+    <input type="text" id="busca1" placeholder="🔍  Buscar por Cliente ou VendaID..." oninput="renderTabela1()"/>
+    <label><input type="checkbox" id="soDiv1" onchange="renderTabela1()"/> Somente divergências</label>
+    <div class="spacer"></div>
+    <button class="btn btn-success" onclick="exportarExcel1()">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg> Exportar Excel
+    </button>
+    <button class="btn btn-pdf" onclick="exportarPDF1()">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg> Exportar PDF
+    </button>
+  </div>
+  <div id="conteudo1">
+    <div class="empty">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      <p>Importe a planilha de faturamento para começar</p>
+    </div>
+  </div>
+  <div class="footer-bar" id="footer1" style="display:none">
+    <span id="footerInfo1">—</span>
+    <span>Conferência Financeira V3</span>
+  </div>
+</div>
+
+<!-- ABA 2 -->
+<div id="aba2" class="tab-panel">
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px">
+    <button id="btnLimparAjustes" onclick="limparAjustes();" style="display:none;background:#1a1a3e;color:#a5b4fc;border:1px solid #3730a3;font-size:12px;padding:6px 14px;border-radius:6px;cursor:pointer;font-weight:600">
+      🗑 Limpar ajustes manuais
+    </button>
+    <button id="btnLimparRede" onclick="limparDadosRede();" style="display:none;background:#450a0a;color:#fca5a5;border:1px solid #7f1d1d;font-size:12px;padding:6px 14px;border-radius:6px;cursor:pointer;font-weight:600">
+      🗑 Limpar dados da Rede
+    </button>
+  </div>
+  <div class="import-row" style="grid-template-columns:1fr 1fr 1fr">
+    <div class="import-zone" id="dropZone2a" onclick="document.getElementById('fileInput2a').click()">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+      </svg>
+      <strong id="label2a">Relatório da Rede</strong>
+      <p>Relatório de recebimentos · .xlsx ou .xls</p>
+      <div id="redeInfoSalvo" style="margin-top:8px;font-size:12px;color:var(--accent);display:none"></div>
+    </div>
+    <div class="import-zone" id="dropZone2b" onclick="document.getElementById('fileInput2b').click()">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+      </svg>
+      <strong id="label2b">Contas a Receber (ERP)</strong>
+      <p>Relatório do ERP · .xlsx ou .xls</p>
+    </div>
+    <div class="import-zone" id="dropZone2c" onclick="document.getElementById('fileInput2c').click()">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+      </svg>
+      <strong id="label2c">🏦 Controle de Cheques</strong>
+      <p>Planilha de cheques recebidos · .xlsx ou .xls</p>
+      <div id="chequeInfoSalvo" style="margin-top:8px;font-size:12px;color:var(--purple);display:none"></div>
+    </div>
+  </div>
+  <input type="file" id="fileInput2a" accept=".xlsx,.xls" multiple style="display:none"/>
+  <input type="file" id="fileInput2b" accept=".xlsx,.xls" style="display:none"/>
+  <input type="file" id="fileInput2c" accept=".xlsx,.xls" style="display:none"/>
+
+  <div class="loading" id="loading2"><div class="spinner"></div><p>Cruzando dados...</p></div>
+
+  <div class="dashboard" id="dashboard2" style="display:none">
+    <div class="card blue"><div class="card-label">Total Parcelas ERP</div><div class="card-value" id="d2QtdERP">0</div></div>
+    <div class="card green"><div class="card-label">Confirmados Rede</div><div class="card-value" id="d2Confirmados">0</div></div>
+    <div class="card red"><div class="card-label">Não Localizados</div><div class="card-value" id="d2NaoLocalizados">0</div></div>
+    <div class="card yellow"><div class="card-label">Cancelados / Divergências</div><div class="card-value" id="d2Cancelados">0</div></div>
+    <div class="card purple"><div class="card-label">Valor Confirmado</div><div class="card-value small" id="d2ValorConf">R$ 0,00</div></div>
+  </div>
+
+  <div class="toolbar" id="toolbar2" style="display:none">
+    <input type="text" id="busca2" placeholder="🔍  Buscar por Cliente, VendaID ou Referência..." oninput="renderTabela2()"/>
+    <label>
+      <select id="filtroStatus2" onchange="renderTabela2()" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:6px 10px;font-size:13px;outline:none;cursor:pointer">
+        <option value="">Todos os status</option>
+        <option value="CONFIRMADO">Confirmado</option>
+        <option value="DIVERGÊNCIA DE VALOR">Divergência de Valor</option>
+        <option value="CANCELADO">Cancelado</option>
+        <option value="NÃO LOCALIZADO">Não Localizado</option>
+        <option value="CHEQUE">Cheque</option>
+        <option value="CHEQUE CONFIRMADO">Cheque Confirmado</option>
+        <option value="CHEQUE DIVERGENTE">Cheque Divergente</option>
+        <option value="SEM REFERÊNCIA">Sem Referência</option>
+      </select>
+    </label>
+    <div class="spacer"></div>
+    <button class="btn btn-success" onclick="exportarExcel2()">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg> Exportar Excel
+    </button>
+  </div>
+
+  <div id="conteudo2">
+    <div class="empty">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z"/></svg>
+      <p>Importe o relatório da Rede e o contas a receber para cruzar os dados</p>
+    </div>
+  </div>
+
+  <div class="footer-bar" id="footer2" style="display:none">
+    <span id="footerInfo2">—</span>
+    <span>Conciliação Rede · Conferência Financeira V3</span>
+  </div>
+</div>
+
+<!-- ABA 3 -->
+<div id="aba3" class="tab-panel">
+  <div class="dashboard" id="dashboard3" style="display:none">
+    <div class="card blue"><div class="card-label">Total Vendas</div><div class="card-value" id="d3QtdVendas">0</div></div>
+    <div class="card green"><div class="card-label">Confirmadas</div><div class="card-value" id="d3Confirmadas">0</div></div>
+    <div class="card red"><div class="card-label">Pendências</div><div class="card-value" id="d3Pendencias">0</div></div>
+    <div class="card yellow"><div class="card-label">NSU Suspeito</div><div class="card-value" id="d3Suspeitos">0</div></div>
+    <div class="card blue"><div class="card-label">Total Faturado</div><div class="card-value small" id="d3TotalFat">R$ 0,00</div></div>
+    <div class="card green"><div class="card-label">Total Recebido Rede</div><div class="card-value small" id="d3TotalRede">R$ 0,00</div></div>
+  </div>
+  <div class="toolbar" id="toolbar3" style="display:none">
+    <input type="text" id="busca3" placeholder="🔍  Buscar por Cliente ou VendaID..." oninput="renderTabela3()"/>
+    <label>
+      <select id="filtroStatus3" onchange="renderTabela3()" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:6px 10px;font-size:13px;outline:none;cursor:pointer">
+        <option value="">Todos os status</option>
+        <option value="CONFIRMADO">Confirmado</option>
+        <option value="DIVERGÊNCIA DE VALOR">Divergência de Valor</option>
+        <option value="CANCELADO">Cancelado</option>
+        <option value="NÃO LOCALIZADO">Não Localizado</option>
+        <option value="NSU SUSPEITO">NSU Suspeito</option>
+        <option value="SEM REFERÊNCIA">Sem Referência</option>
+        <option value="CHEQUE">Cheque</option>
+        <option value="CHEQUE CONFIRMADO">Cheque Confirmado</option>
+        <option value="CHEQUE DIVERGENTE">Cheque Divergente</option>
+      </select>
+    </label>
+    <div class="spacer"></div>
+    <button class="btn btn-success" onclick="exportarExcel3()">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg> Exportar Excel
+    </button>
+  </div>
+  <div id="conteudo3">
+    <div class="empty">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      <p>Importe o faturamento, a Rede e o ERP para gerar a visão consolidada</p>
+    </div>
+  </div>
+  <div class="footer-bar" id="footer3" style="display:none">
+    <span id="footerInfo3">—</span>
+    <span>Visão Consolidada · Conferência Financeira V3</span>
+  </div>
+</div>
+
+<!-- MODAL AJUSTE -->
+<div class="modal-overlay hidden" id="modalOverlay" onclick="fecharModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h3>✏️ Ajuste Manual</h3>
+    <div class="modal-sub" id="modalSub">—</div>
+    <div class="modal-tabs">
+      <div class="modal-tab active" onclick="trocarAbaModal('nsu')">🔁 Corrigir NSU</div>
+      <div class="modal-tab" onclick="trocarAbaModal('manual')">💰 Pagamento Manual</div>
+    </div>
+    <div class="modal-panel active" id="panelNSU">
+      <label>NSU correto</label>
+      <input type="text" id="inputNSU" placeholder="Digite o NSU correto..." oninput="this.value=this.value.replace(/[^0-9]/g,'')"/>
+    </div>
+    <div class="modal-panel" id="panelManual">
+      <label>Forma de pagamento</label>
+      <select id="inputFormaPag">
+        <option value="PIX">PIX</option>
+        <option value="CHEQUE">Cheque</option>
+        <option value="BOLETO">Boleto</option>
+      </select>
+      <label>Valor pago (R$)</label>
+      <input type="text" id="inputValorManual" placeholder="0,00"/>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-remove" id="btnRemoverAjuste" onclick="removerAjuste()" style="display:none">🗑 Remover ajuste</button>
+      <div style="flex:1"></div>
+      <button class="btn btn-cancel-modal" onclick="fecharModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarAjuste()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ════════════════════════════════════════════════════════
+// UTILITÁRIOS
+// ════════════════════════════════════════════════════════
+function toNum(v){
+  if(v===null||v===undefined||v==='') return 0;
+  if(typeof v==='number') return isNaN(v)?0:v;
+  let s=String(v).trim().replace(/R\$\s*/,'').replace(/\s/g,'');
+  if(/^\d{1,3}(\.\d{3})*(,\d+)?$/.test(s)) s=s.replace(/\./g,'').replace(',','.');
+  else s=s.replace(/,/g,'');
+  const n=parseFloat(s); return isNaN(n)?0:n;
+}
+function arred(v){ return Math.round((toNum(v)+Number.EPSILON)*100)/100; }
+function fmt(v){ return arred(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
+function parseData(raw){
+  if(!raw&&raw!==0) return '';
+  if(typeof raw==='number'){
+    const d=new Date(Math.round((raw-25569)*86400*1000));
+    return `${String(d.getUTCDate()).padStart(2,'0')}/${String(d.getUTCMonth()+1).padStart(2,'0')}/${d.getUTCFullYear()}`;
+  }
+  const s=String(raw).trim();
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)){const[y,m,d]=s.split('T')[0].split('-');return`${d}/${m}/${y}`;}
+  if(/^\d{1,2}\/\d{1,2}\/\d{4}/.test(s)){const[m,d,y]=s.split('/');return`${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}/${y}`;}
+  return s;
+}
+function limparRef(v){ return String(v||'').replace(/[^0-9]/g,''); }
+
+// ════════════════════════════════════════════════════════
+// NAVEGAÇÃO
+// ════════════════════════════════════════════════════════
+function mudarAba(id, btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ════════════════════════════════════════════════════════
+// ABA 1 — FATURAMENTO
+// ════════════════════════════════════════════════════════
+let dadosAgrupados=[]; let sortCol1=-1, sortAsc1=true;
+
+const dz1=document.getElementById('dropZone1');
+dz1.addEventListener('dragover',e=>{e.preventDefault();dz1.classList.add('drag');});
+dz1.addEventListener('dragleave',()=>dz1.classList.remove('drag'));
+dz1.addEventListener('drop',e=>{e.preventDefault();dz1.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)processarFaturamento(f);});
+document.getElementById('fileInput1').addEventListener('change',e=>{if(e.target.files[0])processarFaturamento(e.target.files[0]);});
+
+function processarFaturamento(file){
+  document.getElementById('loading1').style.display='block';
+  document.getElementById('conteudo1').innerHTML='';
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'array',cellDates:false});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+      const dados=rows.slice(1).filter(r=>r.some(c=>c!==''));
+      const map=new Map();
+      dados.forEach(r=>{
+        const vendaId=String(r[2]||'').trim(); if(!vendaId) return;
+        if(!map.has(vendaId)) map.set(vendaId,{vendaId,cliente:String(r[0]||'').trim(),dataNF:parseData(r[7]),venda:arred(r[4]||0),nfe:arred(r[8]||0),nfse:arred(r[11]||0),cr:0,recebido:0});
+        const g=map.get(vendaId);
+        g.cr=arred(g.cr+arred(r[15]||0));
+        g.recebido=arred(g.recebido+arred(r[17]||0));
+      });
+      dadosAgrupados=Array.from(map.values()).map(g=>{
+        const totalNF=arred(g.nfe+g.nfse);
+        const diferenca=arred(g.venda-totalNF);
+        let status;
+        if(Math.abs(diferenca)<=0.05) status='CORRETO';
+        else if(arred(Math.abs(diferenca))===arred(g.venda)) status='NF NÃO EMITIDA';
+        else status='DIVERGENTE';
+        let statusReceb;
+        if(g.recebido===0) statusReceb='NÃO RECEBIDO';
+        else if(g.recebido<g.cr) statusReceb='PARCIAL';
+        else statusReceb='RECEBIDO';
+        return{...g,totalNF,diferenca,status,statusReceb};
+      });
+      document.getElementById('loading1').style.display='none';
+      atualizarDashboard1();
+      document.getElementById('dashboard1').style.display='grid';
+      document.getElementById('toolbar1').style.display='flex';
+      document.getElementById('footer1').style.display='flex';
+      renderTabela1();
+      document.getElementById('badgeAba1').textContent=dadosAgrupados.length;
+      // Atualiza aba 3 se conciliação também carregada
+      if(dadosConciliacao.length>0) gerarConsolidado();
+    }catch(err){
+      document.getElementById('loading1').style.display='none';
+      document.getElementById('conteudo1').innerHTML=`<div class="empty"><p style="color:var(--red)">Erro: ${err.message}</p></div>`;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function atualizarDashboard1(){
+  document.getElementById('d1TotalVendas').textContent=fmt(dadosAgrupados.reduce((s,r)=>arred(s+r.venda),0));
+  document.getElementById('d1TotalNotas').textContent=fmt(dadosAgrupados.reduce((s,r)=>arred(s+r.totalNF),0));
+  document.getElementById('d1TotalRecebido').textContent=fmt(dadosAgrupados.reduce((s,r)=>arred(s+r.recebido),0));
+  document.getElementById('d1Divergencias').textContent=dadosAgrupados.filter(r=>r.status!=='CORRETO').length;
+  document.getElementById('d1QtdVendas').textContent=dadosAgrupados.length;
+}
+
+function renderTabela1(){
+  const busca=document.getElementById('busca1').value.toLowerCase();
+  const soDiv=document.getElementById('soDiv1').checked;
+  let lista=dadosAgrupados.filter(r=>{
+    if(soDiv&&r.status==='CORRETO') return false;
+    if(busca&&!r.cliente.toLowerCase().includes(busca)&&!r.vendaId.toLowerCase().includes(busca)) return false;
+    return true;
+  });
+  if(sortCol1>=0){
+    const cols=['vendaId','cliente','dataNF','venda','nfe','nfse','totalNF','diferenca','status','cr','recebido','statusReceb'];
+    lista.sort((a,b)=>{
+      let av=a[cols[sortCol1]],bv=b[cols[sortCol1]];
+      if(typeof av==='number') return sortAsc1?av-bv:bv-av;
+      return sortAsc1?String(av).localeCompare(String(bv)):String(bv).localeCompare(String(av));
+    });
+  }
+  const headers=['VendaID','Cliente','Data NF','Venda','NF-e','NFS-e','Total NF','Diferença','Status','CR','Recebido','Recebimento'];
+  let html=`<div class="table-wrap"><table><thead><tr>`;
+  headers.forEach((h,i)=>{const ic=sortCol1===i?(sortAsc1?'▲':'▼'):'';html+=`<th onclick="sortBy1(${i})">${h}<span class="si">${ic}</span></th>`;});
+  html+=`</tr></thead><tbody>`;
+  if(!lista.length) html+=`<tr><td colspan="${headers.length}" style="text-align:center;padding:32px;color:var(--muted)">Nenhum registro</td></tr>`;
+  else lista.forEach(r=>{
+    let bs;
+    if(r.status==='CORRETO') bs=`<span class="badge badge-ok">✔ CORRETO</span>`;
+    else if(r.status==='NF NÃO EMITIDA') bs=`<span class="badge badge-nfnao">⚠ NF NÃO EMITIDA</span>`;
+    else bs=`<span class="badge badge-div">✖ DIVERGENTE</span>`;
+    let br;
+    if(r.statusReceb==='RECEBIDO') br=`<span class="badge badge-recv">RECEBIDO</span>`;
+    else if(r.statusReceb==='PARCIAL') br=`<span class="badge badge-parcial">PARCIAL</span>`;
+    else br=`<span class="badge badge-naorevc">NÃO RECEBIDO</span>`;
+    const dc=r.status==='CORRETO'?'diff-ok':r.status==='NF NÃO EMITIDA'?'diff-warn':'diff-bad';
+    html+=`<tr><td>${r.vendaId}</td><td>${r.cliente}</td><td>${r.dataNF}</td><td class="num">${fmt(r.venda)}</td><td class="num">${fmt(r.nfe)}</td><td class="num">${fmt(r.nfse)}</td><td class="num">${fmt(r.totalNF)}</td><td class="num ${dc}">${fmt(r.diferenca)}</td><td>${bs}</td><td class="num">${fmt(r.cr)}</td><td class="num">${fmt(r.recebido)}</td><td>${br}</td></tr>`;
+  });
+  html+=`</tbody></table></div>`;
+  document.getElementById('conteudo1').innerHTML=html;
+  document.getElementById('footerInfo1').textContent=`${lista.length} registro${lista.length!==1?'s':''} exibido${lista.length!==1?'s':''}  ·  Total: ${dadosAgrupados.length}`;
+}
+function sortBy1(col){if(sortCol1===col)sortAsc1=!sortAsc1;else{sortCol1=col;sortAsc1=true;}renderTabela1();}
+
+function exportarExcel1(){
+  const busca=document.getElementById('busca1').value.toLowerCase();
+  const soDiv=document.getElementById('soDiv1').checked;
+  let lista=dadosAgrupados.filter(r=>{
+    if(soDiv&&r.status==='CORRETO') return false;
+    if(busca&&!r.cliente.toLowerCase().includes(busca)&&!r.vendaId.toLowerCase().includes(busca)) return false;
+    return true;
+  });
+  const wsData=[['VendaID','Cliente','Data NF','Venda (R$)','NF-e (R$)','NFS-e (R$)','Total NF (R$)','Diferença (R$)','Status','CR (R$)','Recebido (R$)','Recebimento']];
+  lista.forEach(r=>wsData.push([r.vendaId,r.cliente,r.dataNF,arred(r.venda),arred(r.nfe),arred(r.nfse),arred(r.totalNF),arred(r.diferenca),r.status,arred(r.cr),arred(r.recebido),r.statusReceb]));
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.aoa_to_sheet(wsData);
+  ws['!cols']=[{wch:12},{wch:35},{wch:12},{wch:16},{wch:16},{wch:16},{wch:16},{wch:16},{wch:16},{wch:16},{wch:16},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,ws,'Conferência');
+  XLSX.writeFile(wb,'Conferencia_Faturamento.xlsx');
+}
+
+function exportarPDF1(){
+  const lista=dadosAgrupados;
+  const dataHoje=new Date().toLocaleDateString('pt-BR');
+  const linhas=lista.map(r=>`<tr><td>${r.vendaId}</td><td>${r.cliente}</td><td>${r.dataNF}</td><td class="num">${fmt(r.venda)}</td><td class="num">${fmt(r.totalNF)}</td><td class="num" style="color:${r.status==='CORRETO'?'#16a34a':r.status==='NF NÃO EMITIDA'?'#ca8a04':'#dc2626'}">${fmt(r.diferenca)}</td><td style="font-weight:700;color:${r.status==='CORRETO'?'#16a34a':r.status==='NF NÃO EMITIDA'?'#ca8a04':'#dc2626'}">${r.status}</td><td class="num">${fmt(r.recebido)}</td><td>${r.statusReceb}</td></tr>`).join('');
+  const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"/><title>Conferência Financeira</title><style>body{font-family:'Segoe UI',sans-serif;font-size:11px;color:#111;margin:0;padding:20px}h1{font-size:18px;margin-bottom:4px}.sub{color:#666;font-size:11px;margin-bottom:16px}.cards{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}.card{border:1px solid #ddd;border-radius:6px;padding:10px 14px}.card strong{display:block;font-size:15px}.card span{color:#666;font-size:10px}table{width:100%;border-collapse:collapse;font-size:10px}th{background:#1a1d27;color:#fff;padding:6px 8px;text-align:left;font-size:9px;text-transform:uppercase}td{padding:5px 8px;border-bottom:1px solid #eee}tr:nth-child(even) td{background:#f9f9f9}.num{text-align:right}</style></head><body><h1>Conferência Financeira V3</h1><div class="sub">Auditoria gerada em ${dataHoje}</div><div class="cards"><div class="card"><span>Total Vendas</span><strong>${fmt(lista.reduce((s,r)=>arred(s+r.venda),0))}</strong></div><div class="card"><span>Total Notas</span><strong>${fmt(lista.reduce((s,r)=>arred(s+r.totalNF),0))}</strong></div><div class="card"><span>Total Recebido</span><strong>${fmt(lista.reduce((s,r)=>arred(s+r.recebido),0))}</strong></div><div class="card"><span>Divergências</span><strong>${lista.filter(r=>r.status!=='CORRETO').length}</strong></div><div class="card"><span>Registros</span><strong>${lista.length}</strong></div></div><table><thead><tr><th>VendaID</th><th>Cliente</th><th>Data NF</th><th>Venda</th><th>Total NF</th><th>Diferença</th><th>Status</th><th>Recebido</th><th>Recebimento</th></tr></thead><tbody>${linhas}</tbody></table></body></html>`;
+  const w=window.open('','_blank');w.document.write(html);w.document.close();setTimeout(()=>w.print(),400);
+}
+
+// ════════════════════════════════════════════════════════
+// ABA 2 — CONCILIAÇÃO REDE
+// ════════════════════════════════════════════════════════
+let dadosRede=[], dadosERP=[], dadosConciliacao=[];
+let sortCol2=-1, sortAsc2=true;
+let redeCarregada=false, erpCarregado=false, chequesCarregado=false;
+let mapaCheques=new Map(); // vendaId → valorTotal cheques
+const LS_KEY='confin_rede_v5'; // v5 — descarta cache anterior automaticamente
+
+// Mapas globais da Rede
+let mapaRedeNSU=new Map(), mapaRedePedido=new Map(), mapaRedeLote=new Map();
+
+function indexarTransacao(t){
+  // Prioriza linha com valorParc > 0 (pagamento efetivo)
+  // Se já existe no mapa mas com valor zero, substitui pela linha com valor
+  if(t.nsu){
+    const atual = mapaRedeNSU.get(t.nsu);
+    if(!atual || (atual.valorParc===0 && t.valorParc>0))
+      mapaRedeNSU.set(t.nsu, t);
+  }
+  if(t.numPedido){
+    const atual = mapaRedePedido.get(t.numPedido);
+    if(!atual || (atual.valorParc===0 && t.valorParc>0))
+      mapaRedePedido.set(t.numPedido, t);
+  }
+  if(t.lote){
+    const atual = mapaRedeLote.get(t.lote);
+    if(!atual || (atual.valorParc===0 && t.valorParc>0))
+      mapaRedeLote.set(t.lote, t);
+  }
+}
+
+function carregarRedeSalva(){
+  try{
+    const raw=localStorage.getItem(window._LS_KEY_ATUAL||LS_KEY);
+    if(!raw) return;
+    const salvo=JSON.parse(raw);
+    dadosRede=salvo.transacoes||[];
+    mapaRedeNSU=new Map(); mapaRedePedido=new Map(); mapaRedeLote=new Map();
+    dadosRede.forEach(t=>indexarTransacao(t));
+    redeCarregada=dadosRede.length>0;
+    if(redeCarregada) atualizarUIRede(salvo.arquivos||[], true);
+  }catch(e){ console.warn('Erro ao carregar Rede salva:', e); }
+}
+
+function salvarRedeNoStorage(arquivos){
+  try{
+    localStorage.setItem(window._LS_KEY_ATUAL||LS_KEY, JSON.stringify({
+      transacoes: dadosRede, arquivos,
+      salvoEm: new Date().toLocaleString('pt-BR')
+    }));
+  }catch(e){
+    if(e.name==='QuotaExceededError') alert('Armazenamento do navegador cheio. Considere limpar dados antigos.');
+    else console.warn('Erro ao salvar:', e);
+  }
+}
+
+function limparDadosRede(){
+  if(!confirm('Apagar todos os dados da Rede salvos no navegador?')) return;
+  localStorage.removeItem(window._LS_KEY_ATUAL||LS_KEY);
+  dadosRede=[]; mapaRedeNSU=new Map(); mapaRedePedido=new Map(); mapaRedeLote=new Map();
+  redeCarregada=false;
+  document.getElementById('label2a').textContent='Relatório da Rede';
+  const infoEl=document.getElementById('redeInfoSalvo');
+  infoEl.style.display='none';
+  infoEl.innerHTML='';
+  document.getElementById('dropZone2a').style.borderColor='';
+  document.getElementById('dropZone2a').style.borderStyle='dashed';
+  document.getElementById('btnLimparRede').style.display='none';
+  dadosConciliacao=[];
+  document.getElementById('dashboard2').style.display='none';
+  document.getElementById('toolbar2').style.display='none';
+  document.getElementById('footer2').style.display='none';
+  document.getElementById('conteudo2').innerHTML='<div class="empty"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z"/></svg><p>Importe o relatório da Rede e o contas a receber para cruzar os dados</p></div>';
+}
+
+function atualizarUIRede(arquivos, doStorage){
+  const datas=dadosRede.filter(t=>t.data&&t.data.includes('/')).map(t=>{
+    const[d,m,a]=t.data.split('/'); return new Date(+a,+m-1,+d);
+  }).filter(d=>!isNaN(d));
+  const minD=datas.length?new Date(Math.min(...datas)):null;
+  const maxD=datas.length?new Date(Math.max(...datas)):null;
+  const periodo=minD&&maxD?`${minD.toLocaleDateString('pt-BR')} → ${maxD.toLocaleDateString('pt-BR')}`:'';
+  const infoEl=document.getElementById('redeInfoSalvo');
+  infoEl.style.display='block';
+  infoEl.innerHTML=doStorage?`💾 ${dadosRede.length} transações salvas · ${periodo}`:`✅ ${dadosRede.length} transações · ${periodo}`;
+  document.getElementById('label2a').textContent=`${doStorage?'💾 Rede (salvo)':'✅ Rede'} — ${arquivos.length} arquivo${arquivos.length!==1?'s':''}`;
+  document.getElementById('dropZone2a').style.borderColor='var(--green)';
+  document.getElementById('btnLimparRede').style.display='inline-flex';
+}
+
+// Drag & drop Rede
+const dz2a=document.getElementById('dropZone2a');
+dz2a.addEventListener('dragover',e=>{e.preventDefault();dz2a.classList.add('drag');});
+dz2a.addEventListener('dragleave',()=>dz2a.classList.remove('drag'));
+dz2a.addEventListener('drop',e=>{e.preventDefault();dz2a.classList.remove('drag');if(e.dataTransfer.files.length)processarRedeMultiplos(Array.from(e.dataTransfer.files));});
+document.getElementById('fileInput2a').addEventListener('change',e=>{if(e.target.files.length)processarRedeMultiplos(Array.from(e.target.files));});
+
+// Drag & drop ERP
+const dz2b=document.getElementById('dropZone2b');
+const dz2c=document.getElementById('dropZone2c');
+dz2c.addEventListener('dragover',e=>{e.preventDefault();dz2c.classList.add('drag');});
+dz2c.addEventListener('dragleave',()=>dz2c.classList.remove('drag'));
+dz2c.addEventListener('drop',e=>{e.preventDefault();dz2c.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)processarCheques(f);});
+document.getElementById('fileInput2c').addEventListener('change',e=>{if(e.target.files[0])processarCheques(e.target.files[0]);});
+dz2b.addEventListener('dragover',e=>{e.preventDefault();dz2b.classList.add('drag');});
+dz2b.addEventListener('dragleave',()=>dz2b.classList.remove('drag'));
+dz2b.addEventListener('drop',e=>{e.preventDefault();dz2b.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)processarERP(f);});
+document.getElementById('fileInput2b').addEventListener('change',e=>{if(e.target.files[0])processarERP(e.target.files[0]);});
+
+// limparRede via onclick no próprio botão
+
+function lerArquivo(file, callback){
+  const reader=new FileReader();
+  reader.onload=e=>callback(e.target.result);
+  reader.readAsArrayBuffer(file);
+}
+
+function processarRedeMultiplos(files){
+  const total=files.length;
+  let processados=0;
+
+  // Sempre começa do zero — substitui em vez de acumular
+  dadosRede=[];
+  mapaRedeNSU=new Map(); mapaRedePedido=new Map(); mapaRedeLote=new Map();
+
+  const arquivosSalvos=files.map(f=>f.name);
+  document.getElementById('label2a').textContent=`⏳ Processando ${total} arquivo(s)...`;
+
+  files.forEach(file=>{
+    lerArquivo(file, buf=>{
+      try{
+        processarRedeBuffer(buf, file.name);
+      }catch(err){ console.error('Erro em '+file.name+': '+err.message); }
+      processados++;
+      if(processados===total){
+        redeCarregada=true;
+        salvarRedeNoStorage(arquivosSalvos);
+        atualizarUIRede(arquivosSalvos, false);
+        tentarCruzar();
+      }
+    });
+  });
+}
+
+function processarRedeBuffer(buf, nomeArq){
+  const wb=XLSX.read(buf,{type:'array',cellDates:false});
+  // Busca aba "pagamentos" (case-insensitive); fallback para primeira aba
+  const nomePag = wb.SheetNames.find(n=>n.toLowerCase().includes('pagamento')) || wb.SheetNames[0];
+  console.log('Rede — abas encontradas:', wb.SheetNames, '| usando:', nomePag);
+  const ws=wb.Sheets[nomePag];
+  const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+  // Log das primeiras 4 linhas para checar estrutura e colunas
+  console.log('=== ESTRUTURA DA ABA PAGAMENTOS ===');
+  rows.slice(0,4).forEach((r,i)=> console.log(`Linha ${i}:`, 'D='+r[3], 'E='+r[4], 'K='+r[10], 'M='+r[12], 'W='+r[22], 'X='+r[23], 'AB='+r[27]));
+  // Linha 0 = vazia, linha 1 = cabeçalho, dados a partir da linha 2
+  // [3]D valor original [4]E valor atualizado [10]K NSU/CV [12]M pedido [22]W nParcelas [23]X qualParcela [27]AB cancelamento
+  rows.slice(2).forEach(r=>{
+    const nsu        = limparRef(r[10]);  // col K — NSU/CV
+    const numPed     = limparRef(r[12]);  // col M — número do pedido
+    const colAB      = String(r[27]||'').trim();
+    const cancelado  = colAB !== '' && colAB !== '-';
+    // Col D = valor bruto original (sempre)
+    // Col E = valor atualizado — só usa se for número válido (não '-') e houver ajuste
+    const valorD     = toNum(r[3]);
+    const valorE     = toNum(r[4]);
+    const valorParc  = (cancelado && valorE > 0) ? valorE : valorD;
+    const numParc    = toNum(r[22])||1;  // col W — número de parcelas
+    const qualParc   = toNum(r[23])||1;  // col X — qual parcela
+    const valorTotal = arred(valorParc * numParc); // total do pagamento deste NSU
+    const modalidade = String(r[5]||'').trim();
+    const data       = parseData(r[0]);
+
+    const t = {
+      nsu:       nsu    || null,
+      lote:      null,
+      numPedido: numPed || null,
+      cancelado, valorParc, numParc, qualParc, valorTotal, modalidade, data
+    };
+    dadosRede.push(t);
+    indexarTransacao(t);
+  });
+}
+
+function processarCheques(file){
+  lerArquivo(file, buf=>{
+    try{
+      const wb=XLSX.read(buf,{type:'array',cellDates:false});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+      mapaCheques=new Map();
+      rows.slice(1).forEach(r=>{
+        const vendaId = String(r[12]||'').trim(); // col M — ID venda
+        const total   = toNum(r[9]);              // col J — total cheque
+        if(!vendaId || !total) return;
+        // Acumula se houver múltiplos cheques para a mesma venda
+        mapaCheques.set(vendaId, arred((mapaCheques.get(vendaId)||0) + total));
+      });
+      chequesCarregado=true;
+      document.getElementById('label2c').textContent=`✅ Cheques — ${mapaCheques.size} vendas`;
+      document.getElementById('dropZone2c').style.borderColor='var(--purple)';
+      const infoEl=document.getElementById('chequeInfoSalvo');
+      infoEl.style.display='block';
+      infoEl.innerHTML=`🏦 ${mapaCheques.size} vendas · ${[...mapaCheques.values()].reduce((s,v)=>arred(s+v),0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}`;
+      tentarCruzar();
+    }catch(err){ alert('Erro ao ler cheques: '+err.message); }
+  });
+}
+
+function processarERP(file){
+  lerArquivo(file, buf=>{
+    try{
+      const wb=XLSX.read(buf,{type:'array',cellDates:false});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+      dadosERP=[];
+      // Pula linhas de cabeçalho: ignora linhas onde VendaID não é numérico
+      rows.slice(2).filter(r=>r[4]&&!isNaN(String(r[4]).trim())).forEach(r=>{
+        const nsuRaw = String(r[17]||'').trim();
+        const nsu    = limparRef(nsuRaw);
+        const cmc7   = String(r[18]||'').trim();
+        const vendaId= String(r[4]||'').trim();
+        if(!vendaId) return;
+
+        // Detecta tipo: cheque se CMC7 preenchido
+        let tipoRef;
+        if(cmc7 && cmc7!=='' && cmc7.toLowerCase()!=='não' && cmc7!=='-'){
+          tipoRef='CHEQUE';
+        } else if(!nsu || nsu===''){
+          tipoRef='SEM_REF';
+        } else {
+          // NSU existe — pode ser POS ou LINK; o cruzamento tentará os dois
+          tipoRef='NSU';
+        }
+
+        dadosERP.push({
+          cliente:   String(r[0]||'').trim(),
+          formaPag:  String(r[1]||'').trim(),
+          vendaId,
+          parcela:   String(r[19]||'').trim(),
+          valor:     arred(r[12]||0),
+          statusERP: String(r[13]||'').trim(),
+          valorPago: arred(r[14]||0),
+          dataPag:   String(r[15]||'').trim(),
+          nsu, cmc7, tipoRef,
+          ra:        String(r[16]||'').trim(),
+        });
+      });
+      erpCarregado=true;
+      document.getElementById('label2b').textContent=`✅ ERP — ${dadosERP.length} parcelas`;
+      document.getElementById('dropZone2b').style.borderColor='var(--green)';
+      tentarCruzar();
+    }catch(err){ alert('Erro ao ler contas a receber: '+err.message); }
+  });
+}
+
+function resolverTransacao(t){
+  // Recebe uma única transação (primeira linha do NSU)
+  if(!t) return null;
+  // Cancelado sem valor recebido → CANCELADO
+  // Cancelado com valor recebido → considera o valor (cancelamento parcial)
+  if(t.cancelado && t.valorParc===0) return {t, statusConc:'CANCELADO'};
+  return {t, statusConc:'LOCALIZADO'};
+}
+
+function tentarCruzar(){
+  if(!redeCarregada||!erpCarregado) return;
+  document.getElementById('loading2').style.display='block';
+  setTimeout(()=>{
+
+    // ── DIAGNÓSTICO (F12 → Console) ──────────────────────────
+    console.log('=== DIAGNÓSTICO CRUZAMENTO V3 ===');
+    console.log('ERP total:', dadosERP.length, '| Rede total:', dadosRede.length);
+    console.log('Rede NSU/CV (mapa):', mapaRedeNSU.size, 'chaves');
+    console.log('Rede Pedido (mapa):', mapaRedePedido.size, 'chaves');
+    console.log('Rede Lote (mapa):', mapaRedeLote.size, 'chaves');
+    const erpNSU=dadosERP.filter(p=>p.tipoRef==='NSU');
+    console.log('ERP com NSU:', erpNSU.length, '| Cheque:', dadosERP.filter(p=>p.tipoRef==='CHEQUE').length, '| Sem ref:', dadosERP.filter(p=>p.tipoRef==='SEM_REF').length);
+    erpNSU.slice(0,5).forEach(p=>{
+      const porNSU    = mapaRedeNSU.get(p.nsu);
+      const porPedido = mapaRedePedido.get(p.nsu);
+      console.log(`  ERP NSU="${p.nsu}" → NSUmap:${porNSU?JSON.stringify({vP:porNSU.valorParc,vT:porNSU.valorTotal,canc:porNSU.cancelado}):'—'} PedMap:${porPedido?'sim':'—'}`);
+    });
+    // NSU específico para investigação
+    const nsuBusca = '252290969';
+    const redeNSU = mapaRedeNSU.get(nsuBusca);
+    const redePed = mapaRedePedido.get(nsuBusca);
+    const erpNSUbusca = dadosERP.find(p=>p.nsu===nsuBusca);
+    console.log(`=== NSU ${nsuBusca} ===`);
+    console.log('  Rede NSUmap:', redeNSU ? JSON.stringify({valorParc:redeNSU.valorParc,valorTotal:redeNSU.valorTotal,cancelado:redeNSU.cancelado,numParc:redeNSU.numParc}) : 'NÃO ENCONTRADO');
+    console.log('  Rede PedMap:', redePed ? JSON.stringify({valorParc:redePed.valorParc,valorTotal:redePed.valorTotal}) : 'NÃO ENCONTRADO');
+    console.log('  ERP:', erpNSUbusca ? JSON.stringify({vendaId:erpNSUbusca.vendaId,valor:erpNSUbusca.valor,tipoRef:erpNSUbusca.tipoRef}) : 'NÃO ENCONTRADO NO ERP');
+    // Amostra Rede — primeiros 3 registros para checar estrutura
+    console.log('  Rede amostra (3 primeiros):', dadosRede.slice(0,3).map(t=>JSON.stringify({nsu:t.nsu,numPed:t.numPedido,vD:t.valorParc,vTotal:t.valorTotal,canc:t.cancelado})));
+    // ─────────────────────────────────────────────────────────
+
+    // ── Agrupa ERP por venda para detectar NSU suspeito ──────────────────────
+    const vendaParcelasMap = new Map();
+    dadosERP.forEach(p=>{
+      if(!vendaParcelasMap.has(p.vendaId)) vendaParcelasMap.set(p.vendaId,[]);
+      vendaParcelasMap.get(p.vendaId).push(p);
+    });
+    // NSU suspeito: mesmo VendaID, mesmo NSU, valores de parcela diferentes
+    const nsuSuspeito = new Set();
+    vendaParcelasMap.forEach((parcelas, vid)=>{
+      const nsuValores = new Map();
+      parcelas.forEach(p=>{
+        if(!p.nsu) return;
+        if(!nsuValores.has(p.nsu)) nsuValores.set(p.nsu, new Set());
+        nsuValores.get(p.nsu).add(arred(p.valor));
+      });
+      nsuValores.forEach((vals, nsu)=>{ if(vals.size>1) nsuSuspeito.add(vid+'|'+nsu); });
+    });
+
+    dadosConciliacao=dadosERP.map(p=>{
+      let statusConc, valorRede=0, statusRede='-', modalidade='-', dataRede='-', viaConc='-';
+      p.nsuSuspeito = nsuSuspeito.has(p.vendaId+'|'+p.nsu);
+
+      if(p.tipoRef==='CHEQUE'){
+        statusConc='CHEQUE'; viaConc='Cheque';
+
+      } else if(p.tipoRef==='SEM_REF'){
+        statusConc='SEM REFERÊNCIA'; viaConc='-';
+
+      } else {
+        // NSU presente — tenta TODOS os mapas em ordem de prioridade:
+        // 1) NSU/CV direto (POS/maquininha)
+        // 2) Número do pedido (link de pagamento)
+        // 3) Lote/resumo (fallback)
+        let ref = resolverTransacao(mapaRedeNSU.get(p.nsu));
+        if(ref){
+          viaConc = 'POS / NSU';
+        } else {
+          ref = resolverTransacao(mapaRedePedido.get(p.nsu));
+          if(ref){
+            viaConc = 'Link de Pagamento';
+          } else {
+            ref = resolverTransacao(mapaRedeLote.get(p.nsu));
+            if(ref) viaConc = 'Lote';
+          }
+        }
+
+        if(!ref){
+          statusConc='NÃO LOCALIZADO';
+          viaConc = p.nsu.length <= 9 ? 'POS / NSU' : 'Link de Pagamento';
+        } else {
+          valorRede   = ref.t.valorParc; // parcela individual para comparar com ERP
+          modalidade  = ref.t.modalidade;
+          dataRede    = ref.t.data;
+          if(ref.statusConc==='CANCELADO'){
+            statusConc='CANCELADO';
+          } else {
+            const dif = arred(p.valor - valorRede);
+            statusConc = Math.abs(dif) <= 0.05 ? 'CONFIRMADO' : 'DIVERGÊNCIA DE VALOR';
+          }
+        }
+      }
+
+      // Verifica cheques: se tipoRef=CHEQUE ou SEM_REF e tem cheque para essa venda
+      if((p.tipoRef==='CHEQUE'||statusConc==='SEM REFERÊNCIA'||statusConc==='NÃO LOCALIZADO') && chequesCarregado){
+        const vCheque = mapaCheques.get(p.vendaId);
+        if(vCheque){
+          valorRede  = vCheque;
+          statusConc = Math.abs(arred(p.valor - vCheque))<=0.05 ? 'CHEQUE CONFIRMADO' : 'CHEQUE DIVERGENTE';
+          viaConc    = 'Cheque';
+        }
+      }
+      const difValor=(statusConc==='CONFIRMADO'||statusConc==='DIVERGÊNCIA DE VALOR'||statusConc==='CHEQUE CONFIRMADO'||statusConc==='CHEQUE DIVERGENTE')?arred(p.valor-valorRede):null;
+      return{...p, statusConc, valorRede, modalidade, dataRede, viaConc, difValor};
+    });
+
+    document.getElementById('loading2').style.display='none';
+    atualizarDashboard2();
+    document.getElementById('dashboard2').style.display='grid';
+    document.getElementById('toolbar2').style.display='flex';
+    document.getElementById('footer2').style.display='flex';
+    renderTabela2();
+    document.getElementById('badgeAba2').textContent=dadosConciliacao.length;
+    // Atualiza aba 3 se faturamento também carregado
+    if(dadosAgrupados.length>0) gerarConsolidado();
+  },100);
+}
+
+function atualizarDashboard2(){
+  const conf=dadosConciliacao.filter(r=>r.statusConc==='CONFIRMADO');
+  const nlocal=dadosConciliacao.filter(r=>r.statusConc==='NÃO LOCALIZADO').length;
+  const canc=dadosConciliacao.filter(r=>r.statusConc==='CANCELADO'||r.statusConc==='NEGADO').length;
+  const cheq=dadosConciliacao.filter(r=>r.statusConc==='CHEQUE').length;
+  document.getElementById('d2QtdERP').textContent=dadosConciliacao.length;
+  document.getElementById('d2Confirmados').textContent=conf.length;
+  document.getElementById('d2NaoLocalizados').textContent=nlocal;
+  const div=dadosConciliacao.filter(r=>r.statusConc==='DIVERGÊNCIA DE VALOR').length;
+  document.getElementById('d2Cancelados').textContent=canc+' canc · '+div+' div';
+  document.getElementById('d2ValorConf').textContent=fmt(conf.reduce((s,r)=>arred(s+r.valorRede),0));
+}
+
+function renderTabela2(){
+  const busca=document.getElementById('busca2').value.toLowerCase();
+  const filtroSt=document.getElementById('filtroStatus2').value;
+
+  let lista=dadosConciliacao.filter(r=>{
+    if(filtroSt&&r.statusConc!==filtroSt) return false;
+    // FIX: era r.nsuLimpo (campo inexistente) — corrigido para r.nsu
+    if(busca&&!r.cliente.toLowerCase().includes(busca)&&!r.vendaId.toLowerCase().includes(busca)&&!(r.nsu||'').includes(busca)) return false;
+    return true;
+  });
+
+  if(sortCol2>=0){
+    const cols=['vendaId','cliente','parcela','formaPag','nsu','viaConc','valor','statusERP','statusConc','statusRede','valorRede','difValor','dataRede','modalidade'];
+    lista.sort((a,b)=>{
+      let av=a[cols[sortCol2]],bv=b[cols[sortCol2]];
+      if(typeof av==='number') return sortAsc2?av-bv:bv-av;
+      return sortAsc2?String(av).localeCompare(String(bv)):String(bv).localeCompare(String(av));
+    });
+  }
+
+  const headers=['','VendaID','Cliente','Parcela','Forma Pag.','Referência','Via','Valor ERP','Status ERP','Conciliação','Status Rede','Valor Rede','Diferença','Data Rede','Modalidade'];
+  let html=`<div class="table-wrap"><table><thead><tr>`;
+  headers.forEach((h,i)=>{
+    if(i===0){ html+=`<th style="width:32px"></th>`; return; }
+    const ic=sortCol2===i?(sortAsc2?'▲':'▼'):'';
+    html+=`<th onclick="sortBy2(${i-1})">${h}<span class="si">${ic}</span></th>`;
+  });
+  html+=`</tr></thead><tbody>`;
+
+  const ajustesMap = carregarAjustes();
+  if(!lista.length) html+=`<tr><td colspan="${headers.length}" style="text-align:center;padding:32px;color:var(--muted)">Nenhum registro</td></tr>`;
+  else lista.forEach(r=>{
+    let bc;
+    if(r.statusConc==='CONFIRMADO')              bc=`<span class="badge badge-conf">✔ CONFIRMADO</span>`;
+    else if(r.statusConc==='DIVERGÊNCIA DE VALOR') bc=`<span class="badge badge-div">⚠ DIVERGÊNCIA DE VALOR</span>`;
+    else if(r.statusConc==='CANCELADO')            bc=`<span class="badge badge-canc">✖ CANCELADO</span>`;
+    else if(r.statusConc==='NÃO LOCALIZADO')       bc=`<span class="badge badge-nlocal">? NÃO LOCALIZADO</span>`;
+    else if(r.statusConc==='CHEQUE')               bc=`<span class="badge badge-cheque">🏦 CHEQUE</span>`;
+    else if(r.statusConc==='CHEQUE CONFIRMADO')    bc=`<span class="badge badge-conf">🏦 CHEQUE ✔</span>`;
+    else if(r.statusConc==='CHEQUE DIVERGENTE')    bc=`<span class="badge badge-div">🏦 CHEQUE ⚠</span>`;
+    else if(r.statusConc==='SEM REFERÊNCIA')       bc=`<span class="badge badge-semref">— SEM REF.</span>`;
+    else                                           bc=`<span class="badge badge-naorevc">— ${r.statusConc}</span>`;
+
+    const difHtml=r.difValor!==null
+      ?`<span class="${Math.abs(r.difValor)<=0.05?'diff-ok':'diff-bad'}">${fmt(r.difValor)}</span>`
+      :`<span style="color:var(--muted)">—</span>`;
+
+    const viaCor=r.viaConc==='POS / NSU'?'color:#7dd3fc':r.viaConc==='Link de Pagamento'?'color:#a78bfa':r.viaConc==='Cheque'?'color:#93c5fd':'color:var(--muted)';
+    const ajuste = ajustesMap.get(r.vendaId+'|'+r.parcela);
+    const ajusteIcon = ajuste ? '✏️' : '＋';
+    // Se tem ajuste manual, sobrescreve badge e valores exibidos
+    let bcFinal = bc;
+    let nsuExib = r.nsu||'—';
+    let valorRedeExib = r.valorRede?fmt(r.valorRede):'—';
+    let difHtmlFinal = difHtml;
+    if(ajuste){
+      if(ajuste.tipo==='manual'){
+        const vManual = ajuste.valor;
+        const difM = arred(r.valor - vManual);
+        bcFinal = `<span class="badge badge-manual">💰 ${ajuste.formaPag}</span>`;
+        valorRedeExib = fmt(vManual);
+        difHtmlFinal = `<span class="${Math.abs(difM)<=0.05?'diff-ok':'diff-bad'}">${fmt(difM)}</span>`;
+      } else if(ajuste.tipo==='nsu'){
+        nsuExib = `<span style="color:var(--yellow)">${ajuste.nsu} ✏️</span>`;
+      }
+    }
+    const rowKey = JSON.stringify({v:r.vendaId,p:r.parcela}).replace(/"/g,'&quot;');
+    html+=`<tr>
+      <td><button class="edit-btn" onclick="abrirModal('${r.vendaId}','${r.parcela}','${(r.cliente||'').replace(/'/g,"\'")}',${r.valor})" title="Ajustar">${ajusteIcon}</button></td>
+      <td>${r.vendaId}</td>
+      <td>${r.cliente}</td>
+      <td style="color:var(--muted)">${r.parcela}</td>
+      <td style="color:var(--muted)">${r.formaPag}</td>
+      <td style="font-family:monospace;font-size:12px">${nsuExib}</td>
+      <td style="font-size:12px;${viaCor}">${r.viaConc}</td>
+      <td class="num">${fmt(r.valor)}</td>
+      <td><span style="color:var(--muted);font-size:12px">${r.statusERP}</span></td>
+      <td>${bcFinal}</td>
+      <td style="color:var(--muted);font-size:12px">${r.statusRede}</td>
+      <td class="num">${valorRedeExib}</td>
+      <td class="num">${difHtmlFinal}</td>
+      <td style="color:var(--muted)">${r.dataRede}</td>
+      <td style="color:var(--muted)">${r.modalidade}</td>
+    </tr>`;
+  });
+
+  html+=`</tbody></table></div>`;
+  document.getElementById('conteudo2').innerHTML=html;
+  document.getElementById('footerInfo2').textContent=`${lista.length} registro${lista.length!==1?'s':''} exibido${lista.length!==1?'s':''}  ·  Total: ${dadosConciliacao.length}`;
+}
+function sortBy2(col){if(sortCol2===col)sortAsc2=!sortAsc2;else{sortCol2=col;sortAsc2=true;}renderTabela2();}
+
+function exportarExcel2(){
+  const wsData=[['VendaID','Cliente','Parcela','Forma Pag.','Referência','Via','Valor ERP (R$)','Status ERP','Conciliação','Status Rede','Valor Rede (R$)','Diferença (R$)','Data Rede','Modalidade']];
+  dadosConciliacao.forEach(r=>wsData.push([r.vendaId,r.cliente,r.parcela,r.formaPag,r.nsu,r.viaConc,arred(r.valor),r.statusERP,r.statusConc,r.statusRede,r.valorRede?arred(r.valorRede):'',r.difValor!==null?arred(r.difValor):'',r.dataRede,r.modalidade]));
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.aoa_to_sheet(wsData);
+  ws['!cols']=[{wch:12},{wch:35},{wch:10},{wch:18},{wch:16},{wch:18},{wch:14},{wch:16},{wch:16},{wch:14},{wch:14},{wch:12},{wch:12},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,ws,'Conciliação Rede');
+  XLSX.writeFile(wb,'Conciliacao_Rede.xlsx');
+}
+
+// Carrega dados salvos ao abrir
+// ── TELA INICIAL — MÚLTIPLAS ANÁLISES ───────────────────────────────────────
+const LS_ANALISES = 'confin_analises_v1'; // índice de análises
+let analiseAtual = null; // ID da análise em uso
+
+function listarAnalises(){
+  try{ return JSON.parse(localStorage.getItem(LS_ANALISES)||'[]'); }
+  catch(e){ return []; }
+}
+function salvarListaAnalises(lista){
+  localStorage.setItem(LS_ANALISES, JSON.stringify(lista));
+}
+
+function iniciarSplash(){
+  const lista = listarAnalises();
+  const el = document.getElementById('analiseLista');
+  if(!lista.length){
+    el.innerHTML = '<div class="analise-empty">Nenhuma análise salva ainda. Crie uma abaixo!</div>';
+  } else {
+    el.innerHTML = lista.map(a=>{
+      const rede = a.qtdRede ? `${a.qtdRede} transações` : 'sem Rede';
+      const ajustes = a.qtdAjustes ? `${a.qtdAjustes} ajustes` : '';
+      const detalhe = [rede, ajustes, a.criadoEm].filter(Boolean).join(' · ');
+      return `<div class="analise-item" onclick="abrirAnalise('${a.id}')">
+        <button class="analise-btn-del" onclick="event.stopPropagation();excluirAnalise('${a.id}')" title="Excluir">🗑</button>
+        <div class="analise-item-icon">📊</div>
+        <div class="analise-item-nome">${a.nome}</div>
+        <div class="analise-item-detalhe">${detalhe}</div>
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('splashScreen').classList.remove('hidden');
+}
+
+function criarNovaAnalise(){
+  const nome = document.getElementById('inputNomeAnalise').value.trim();
+  if(!nome){ alert('Dê um nome para a análise.'); return; }
+  const id = 'analise_' + Date.now();
+  const lista = listarAnalises();
+  lista.push({ id, nome, criadoEm: new Date().toLocaleDateString('pt-BR'), qtdRede: 0, qtdAjustes: 0 });
+  salvarListaAnalises(lista);
+  abrirAnalise(id);
+}
+
+function abrirAnalise(id){
+  analiseAtual = id;
+  // Atualiza as chaves do localStorage para esta análise
+  window._LS_KEY_ATUAL     = LS_KEY     + '_' + id;
+  window._LS_AJUSTES_ATUAL = LS_AJUSTES + '_' + id;
+  document.getElementById('splashScreen').classList.add('hidden');
+  // Mostra nome da análise no header
+  const lista = listarAnalises();
+  const a = lista.find(x=>x.id===id);
+  if(a) document.querySelector('.header-sub').textContent = `📊 ${a.nome}`;
+  carregarRedeSalva();
+  try{ if(JSON.parse(localStorage.getItem(window._LS_AJUSTES_ATUAL)||'[]').length>0) document.getElementById('btnLimparAjustes').style.display='inline-flex'; }catch(e){}
+}
+
+function excluirAnalise(id){
+  if(!confirm('Excluir esta análise e todos os dados salvos?')) return;
+  // Remove dados
+  localStorage.removeItem(LS_KEY     + '_' + id);
+  localStorage.removeItem(LS_AJUSTES + '_' + id);
+  // Remove da lista
+  const lista = listarAnalises().filter(a=>a.id!==id);
+  salvarListaAnalises(lista);
+  iniciarSplash();
+}
+
+function salvarMetaAnalise(){
+  if(!analiseAtual) return;
+  const lista = listarAnalises();
+  const a = lista.find(x=>x.id===analiseAtual);
+  if(!a) return;
+  try{
+    const raw = localStorage.getItem(window._LS_KEY_ATUAL);
+    a.qtdRede = raw ? (JSON.parse(raw).transacoes||[]).length : 0;
+  }catch(e){ a.qtdRede=0; }
+  try{
+    a.qtdAjustes = JSON.parse(localStorage.getItem(window._LS_AJUSTES_ATUAL)||'[]').length;
+  }catch(e){ a.qtdAjustes=0; }
+  salvarListaAnalises(lista);
+}
+
+// Botão para voltar à tela inicial
+function voltarParaAnalises(){
+  salvarMetaAnalise();
+  location.reload();
+}
+
+iniciarSplash();
+// Mostra botão de ajustes se houver ajustes salvos
+try{ if(JSON.parse(localStorage.getItem(LS_AJUSTES)||'[]').length>0) document.getElementById('btnLimparAjustes').style.display='inline-flex'; }catch(e){}
+// Aplica ajustes salvos assim que ERP for carregado (via tentarCruzar já chama gerarConsolidado)
+
+// ── SCROLL HORIZONTAL STICKY ─────────────────────────────────────────────────
+function attachStickyScroll(contentId){
+  const container=document.getElementById(contentId);
+  if(!container) return;
+  const wrap=container.querySelector('.table-wrap');
+  if(!wrap) return;
+  const old=container.querySelector('.sticky-scroll-bar');
+  if(old) old.remove();
+  const bar=document.createElement('div');
+  bar.className='sticky-scroll-bar';
+  const inner=document.createElement('div');
+  inner.className='sticky-scroll-inner';
+  bar.appendChild(inner);
+  container.appendChild(bar);
+  function syncWidth(){ inner.style.width=wrap.scrollWidth+'px'; }
+  syncWidth();
+  new ResizeObserver(syncWidth).observe(wrap);
+  let busy=false;
+  wrap.addEventListener('scroll',()=>{ if(busy)return; busy=true; bar.scrollLeft=wrap.scrollLeft; busy=false; });
+  bar.addEventListener('scroll',()=>{ if(busy)return; busy=true; wrap.scrollLeft=bar.scrollLeft; busy=false; });
+}
+
+const _rt1=renderTabela1;
+renderTabela1=function(){ _rt1(); setTimeout(()=>attachStickyScroll('conteudo1'),50); };
+const _rt2=renderTabela2;
+renderTabela2=function(){ _rt2(); setTimeout(()=>attachStickyScroll('conteudo2'),50); };
+const _rt3=renderTabela3;
+renderTabela3=function(){ _rt3(); setTimeout(()=>attachStickyScroll('conteudo3'),50); };
+
+// ════════════════════════════════════════════════════════
+// ABA 3 — VISÃO CONSOLIDADA
+// ════════════════════════════════════════════════════════
+let dadosConsolidado=[]; let sortCol3=-1, sortAsc3=true;
+
+function gerarConsolidado(){
+  // Mapa de faturamento por vendaId (já calculado na aba1)
+  const fatMap = new Map();
+  dadosAgrupados.forEach(g=> fatMap.set(g.vendaId, g));
+
+  // Agrupa conciliação por vendaId
+  const concMap = new Map();
+  const ajustesMapConsolidado = carregarAjustes();
+  dadosConciliacao.forEach(p=>{
+    if(!concMap.has(p.vendaId)) concMap.set(p.vendaId,{
+      cliente: p.cliente,
+      parcelas: [],
+      totalERP: 0,
+      totalRede: 0,
+      nsusSomados: new Set(), // controla NSUs já somados para não duplicar
+      temNsuSuspeito: false,
+      statusList: new Set(),
+      nsus: new Set()
+    });
+    const g = concMap.get(p.vendaId);
+    g.parcelas.push(p);
+    g.totalERP = arred(g.totalERP + p.valor);
+    // Soma valorTotal (valorParc × numParc) apenas uma vez por NSU
+    if(p.nsu && !g.nsusSomados.has(p.nsu) && p.statusConc!=='NÃO LOCALIZADO' && p.statusConc!=='CHEQUE' && p.statusConc!=='SEM REFERÊNCIA'){
+      const t = mapaRedeNSU.get(p.nsu) || mapaRedePedido.get(p.nsu);
+      if(t) g.totalRede = arred(g.totalRede + t.valorTotal);
+      g.nsusSomados.add(p.nsu);
+    }
+    // Pagamento manual
+    const ajKey = p.vendaId+'|'+p.parcela;
+    const aj = ajustesMapConsolidado.get(ajKey);
+    if(aj && aj.tipo==='manual') g.totalRede = arred(g.totalRede + aj.valor);
+    if(p.nsuSuspeito) g.temNsuSuspeito = true;
+    g.statusList.add(p.statusConc);
+    if(p.nsu) g.nsus.add(p.nsu);
+  });
+
+  // Consolida todas as vendas (união de faturamento + conciliação)
+  const todasVendas = new Set([...fatMap.keys(), ...concMap.keys()]);
+
+  dadosConsolidado = Array.from(todasVendas).map(vendaId=>{
+    const fat  = fatMap.get(vendaId);
+    const conc = concMap.get(vendaId);
+
+    const cliente    = fat?.cliente || conc?.cliente || '';
+    const dataNF     = fat?.dataNF  || '';
+    const valorVenda = fat?.venda   || 0;
+    const totalNF    = fat?.totalNF || 0;
+    const statusNF   = fat?.status  || '—';
+
+    // Valor total recebido via Rede (soma de todos os NSUs da venda)
+    const totalRede  = conc?.totalRede || 0;
+
+    // NSUs únicos da venda
+    const nsus = conc ? Array.from(conc.nsus).join(', ') : '—';
+
+    // Status consolidado de pagamento
+    let statusPag;
+    if(!conc){
+      statusPag = 'SEM REFERÊNCIA';
+    } else if(conc.temNsuSuspeito){
+      statusPag = 'NSU SUSPEITO';
+    } else {
+      const sl = conc.statusList;
+      if(sl.has('CANCELADO'))              statusPag='CANCELADO';
+      else if(sl.has('NÃO LOCALIZADO'))    statusPag='NÃO LOCALIZADO';
+      else if(sl.has('DIVERGÊNCIA DE VALOR')) statusPag='DIVERGÊNCIA DE VALOR';
+      else if(sl.has('CHEQUE'))            statusPag='CHEQUE';
+      else if(sl.has('SEM REFERÊNCIA'))    statusPag='SEM REFERÊNCIA';
+      else                                 statusPag='CONFIRMADO';
+    }
+
+    const difRede = arred(valorVenda - totalRede);
+
+    return { vendaId, cliente, dataNF, valorVenda, totalNF, statusNF, totalRede, difRede, statusPag, nsus };
+  });
+
+  document.getElementById('dashboard3').style.display='grid';
+  document.getElementById('toolbar3').style.display='flex';
+  document.getElementById('footer3').style.display='flex';
+  atualizarDashboard3();
+  renderTabela3();
+  document.getElementById('badgeAba3').textContent=dadosConsolidado.length;
+}
+
+function atualizarDashboard3(){
+  const conf  = dadosConsolidado.filter(r=>r.statusPag==='CONFIRMADO');
+  const pend  = dadosConsolidado.filter(r=>r.statusPag!=='CONFIRMADO'&&r.statusPag!=='CHEQUE').length;
+  const susp  = dadosConsolidado.filter(r=>r.statusPag==='NSU SUSPEITO').length;
+  document.getElementById('d3QtdVendas').textContent  = dadosConsolidado.length;
+  document.getElementById('d3Confirmadas').textContent = conf.length;
+  document.getElementById('d3Pendencias').textContent  = pend;
+  document.getElementById('d3Suspeitos').textContent   = susp;
+  document.getElementById('d3TotalFat').textContent   = fmt(dadosConsolidado.reduce((s,r)=>arred(s+r.valorVenda),0));
+  document.getElementById('d3TotalRede').textContent  = fmt(dadosConsolidado.reduce((s,r)=>arred(s+r.totalRede),0));
+}
+
+function renderTabela3(){
+  const busca     = document.getElementById('busca3').value.toLowerCase();
+  const filtroSt  = document.getElementById('filtroStatus3').value;
+
+  let lista = dadosConsolidado.filter(r=>{
+    if(filtroSt && r.statusPag!==filtroSt) return false;
+    if(busca && !r.cliente.toLowerCase().includes(busca) && !r.vendaId.toLowerCase().includes(busca)) return false;
+    return true;
+  });
+
+  if(sortCol3>=0){
+    const cols=['vendaId','cliente','dataNF','valorVenda','totalNF','statusNF','totalRede','difRede','statusPag','nsus'];
+    lista.sort((a,b)=>{
+      let av=a[cols[sortCol3]],bv=b[cols[sortCol3]];
+      if(typeof av==='number') return sortAsc3?av-bv:bv-av;
+      return sortAsc3?String(av).localeCompare(String(bv)):String(bv).localeCompare(String(av));
+    });
+  }
+
+  const headers=['VendaID','Cliente','Data NF','Valor Venda','Total NF','Status NF','Recebido Rede','Diferença','Status Pagamento','NSUs'];
+  let html=`<div class="table-wrap"><table><thead><tr>`;
+  headers.forEach((h,i)=>{const ic=sortCol3===i?(sortAsc3?'▲':'▼'):'';html+=`<th onclick="sortBy3(${i})">${h}<span class="si">${ic}</span></th>`;});
+  html+=`</tr></thead><tbody>`;
+
+  if(!lista.length) html+=`<tr><td colspan="${headers.length}" style="text-align:center;padding:32px;color:var(--muted)">Nenhum registro</td></tr>`;
+  else lista.forEach(r=>{
+    // Badge status NF
+    let bnf;
+    if(r.statusNF==='CORRETO')          bnf=`<span class="badge badge-ok">✔ CORRETO</span>`;
+    else if(r.statusNF==='NF NÃO EMITIDA') bnf=`<span class="badge badge-nfnao">⚠ NF NÃO EMITIDA</span>`;
+    else if(r.statusNF==='DIVERGENTE')   bnf=`<span class="badge badge-div">✖ DIVERGENTE</span>`;
+    else                                 bnf=`<span style="color:var(--muted)">—</span>`;
+
+    // Badge status pagamento
+    let bp;
+    if(r.statusPag==='CONFIRMADO')             bp=`<span class="badge badge-conf">✔ CONFIRMADO</span>`;
+    else if(r.statusPag==='DIVERGÊNCIA DE VALOR') bp=`<span class="badge badge-div">⚠ DIVERGÊNCIA</span>`;
+    else if(r.statusPag==='CANCELADO')         bp=`<span class="badge badge-canc">✖ CANCELADO</span>`;
+    else if(r.statusPag==='NÃO LOCALIZADO')    bp=`<span class="badge badge-nlocal">? NÃO LOCALIZADO</span>`;
+    else if(r.statusPag==='NSU SUSPEITO')      bp=`<span class="badge badge-div" style="background:#3b1f6b;color:#e9d5ff">⚠ NSU SUSPEITO</span>`;
+    else if(r.statusPag==='CHEQUE')               bp=`<span class="badge badge-cheque">🏦 CHEQUE</span>`;
+    else if(r.statusPag==='CHEQUE CONFIRMADO')    bp=`<span class="badge badge-conf">🏦 CHEQUE ✔</span>`;
+    else if(r.statusPag==='CHEQUE DIVERGENTE')    bp=`<span class="badge badge-div">🏦 CHEQUE ⚠</span>`;
+    else                                       bp=`<span class="badge badge-semref">— ${r.statusPag}</span>`;
+
+    const difCls = Math.abs(r.difRede)<=0.05?'diff-ok':r.difRede>0?'diff-bad':'diff-warn';
+
+    html+=`<tr>
+      <td>${r.vendaId}</td>
+      <td>${r.cliente}</td>
+      <td>${r.dataNF}</td>
+      <td class="num">${fmt(r.valorVenda)}</td>
+      <td class="num">${fmt(r.totalNF)}</td>
+      <td>${bnf}</td>
+      <td class="num">${r.totalRede?fmt(r.totalRede):'—'}</td>
+      <td class="num"><span class="${difCls}">${r.totalRede?fmt(r.difRede):'—'}</span></td>
+      <td>${bp}</td>
+      <td style="font-family:monospace;font-size:11px;color:var(--muted);max-width:200px;overflow:hidden;text-overflow:ellipsis" title="${r.nsus}">${r.nsus}</td>
+    </tr>`;
+  });
+
+  html+=`</tbody></table></div>`;
+  document.getElementById('conteudo3').innerHTML=html;
+  document.getElementById('footerInfo3').textContent=`${lista.length} venda${lista.length!==1?'s':''} exibida${lista.length!==1?'s':''}  ·  Total: ${dadosConsolidado.length}`;
+}
+function sortBy3(col){if(sortCol3===col)sortAsc3=!sortAsc3;else{sortCol3=col;sortAsc3=true;}renderTabela3();}
+
+function exportarExcel3(){
+  const wsData=[['VendaID','Cliente','Data NF','Valor Venda (R$)','Total NF (R$)','Status NF','Recebido Rede (R$)','Diferença (R$)','Status Pagamento','NSUs']];
+  dadosConsolidado.forEach(r=>wsData.push([r.vendaId,r.cliente,r.dataNF,arred(r.valorVenda),arred(r.totalNF),r.statusNF,r.totalRede?arred(r.totalRede):'',r.totalRede?arred(r.difRede):'',r.statusPag,r.nsus]));
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.aoa_to_sheet(wsData);
+  ws['!cols']=[{wch:12},{wch:35},{wch:12},{wch:16},{wch:16},{wch:16},{wch:18},{wch:14},{wch:18},{wch:40}];
+  XLSX.utils.book_append_sheet(wb,ws,'Consolidado');
+  XLSX.writeFile(wb,'Consolidado_Financeiro.xlsx');
+}
+
+// ════════════════════════════════════════════════════════
+// AJUSTES MANUAIS
+// ════════════════════════════════════════════════════════
+const LS_AJUSTES = 'confin_ajustes_v1';
+let _modalVendaId='', _modalParcela='', _modalValorERP=0;
+
+function limparAjustes(){
+  if(!confirm('Apagar todos os ajustes manuais?')) return;
+  localStorage.removeItem(window._LS_AJUSTES_ATUAL||LS_AJUSTES);
+  document.getElementById('btnLimparAjustes').style.display='none';
+  if(redeCarregada && erpCarregado) aplicarAjustesECruzar();
+}
+
+function carregarAjustes(){
+  try{ return new Map(JSON.parse(localStorage.getItem(window._LS_AJUSTES_ATUAL||LS_AJUSTES)||'[]')); }
+  catch(e){ return new Map(); }
+}
+function salvarAjustes(map){
+  localStorage.setItem(window._LS_AJUSTES_ATUAL||LS_AJUSTES, JSON.stringify([...map]));
+  salvarMetaAnalise();
+}
+
+function abrirModal(vendaId, parcela, cliente, valorERP){
+  _modalVendaId = vendaId;
+  _modalParcela = parcela;
+  _modalValorERP = valorERP;
+  document.getElementById('modalSub').textContent = `Venda ${vendaId} · Parcela ${parcela} · ${cliente}`;
+  // Preenche com ajuste existente se houver
+  const ajustes = carregarAjustes();
+  const key = vendaId+'|'+parcela;
+  const ajuste = ajustes.get(key);
+  document.getElementById('btnRemoverAjuste').style.display = ajuste ? 'inline-flex' : 'none';
+  if(ajuste && ajuste.tipo==='nsu'){
+    trocarAbaModal('nsu');
+    document.getElementById('inputNSU').value = ajuste.nsu;
+  } else if(ajuste && ajuste.tipo==='manual'){
+    trocarAbaModal('manual');
+    document.getElementById('inputFormaPag').value = ajuste.formaPag;
+    document.getElementById('inputValorManual').value = String(ajuste.valor).replace('.',',');
+  } else {
+    trocarAbaModal('nsu');
+    document.getElementById('inputNSU').value = '';
+    document.getElementById('inputValorManual').value = '';
+  }
+  document.getElementById('modalOverlay').classList.remove('hidden');
+}
+
+function fecharModal(e){
+  if(e && e.target !== document.getElementById('modalOverlay')) return;
+  document.getElementById('modalOverlay').classList.add('hidden');
+}
+
+function trocarAbaModal(aba){
+  document.querySelectorAll('.modal-tab').forEach((t,i)=>t.classList.toggle('active', (i===0&&aba==='nsu')||(i===1&&aba==='manual')));
+  document.getElementById('panelNSU').classList.toggle('active', aba==='nsu');
+  document.getElementById('panelManual').classList.toggle('active', aba==='manual');
+}
+
+function salvarAjuste(){
+  const abaAtiva = document.getElementById('panelNSU').classList.contains('active') ? 'nsu' : 'manual';
+  const ajustes = carregarAjustes();
+  const key = _modalVendaId+'|'+_modalParcela;
+  if(abaAtiva==='nsu'){
+    const nsu = document.getElementById('inputNSU').value.trim();
+    if(!nsu){ alert('Informe o NSU correto.'); return; }
+    ajustes.set(key, {tipo:'nsu', nsu});
+  } else {
+    const forma = document.getElementById('inputFormaPag').value;
+    const valorStr = document.getElementById('inputValorManual').value.replace(',','.');
+    const valor = parseFloat(valorStr);
+    if(!valor||isNaN(valor)){ alert('Informe o valor pago.'); return; }
+    ajustes.set(key, {tipo:'manual', formaPag:forma, valor:arred(valor)});
+  }
+  salvarAjustes(ajustes);
+  document.getElementById('btnLimparAjustes').style.display='inline-flex';
+  document.getElementById('modalOverlay').classList.add('hidden');
+  // Reaplicar ajustes NSU no ERP e recruzar
+  aplicarAjustesECruzar();
+}
+
+function removerAjuste(){
+  const ajustes = carregarAjustes();
+  ajustes.delete(_modalVendaId+'|'+_modalParcela);
+  salvarAjustes(ajustes);
+  document.getElementById('modalOverlay').classList.add('hidden');
+  aplicarAjustesECruzar();
+}
+
+function aplicarAjustesECruzar(){
+  // Aplica ajustes de NSU diretamente nos dadosERP antes de recruzar
+  const ajustes = carregarAjustes();
+  // Restaura NSUs originais primeiro
+  dadosERP.forEach(p=>{ if(p.nsuOriginal!==undefined) p.nsu=p.nsuOriginal; });
+  // Aplica NSUs corrigidos
+  ajustes.forEach((ajuste, key)=>{
+    if(ajuste.tipo!=='nsu') return;
+    const [vendaId, parcela] = key.split('|');
+    const p = dadosERP.find(p=>p.vendaId===vendaId && p.parcela===parcela);
+    if(p){
+      if(p.nsuOriginal===undefined) p.nsuOriginal = p.nsu;
+      p.nsu = ajuste.nsu;
+      p.tipoRef = 'NSU';
+    }
+  });
+  // Recruza
+  if(redeCarregada && erpCarregado) tentarCruzar();
+}
+
+// Ao carregar página, aplica ajustes salvos
+function inicializarAjustes(){
+  if(dadosERP.length>0) aplicarAjustesECruzar();
+}
+</script>
+</body>
+</html>
